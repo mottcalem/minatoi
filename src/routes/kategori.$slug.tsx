@@ -90,7 +90,7 @@ function CategoryPage() {
           {cat.label}
         </h1>
         {cat.description && <p className="mt-2 max-w-2xl text-stone-500">{cat.description}</p>}
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-nowrap gap-2 overflow-x-auto pb-2 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible [&>a]:shrink-0 [&>a]:whitespace-nowrap">
           <Link
             to="/urunler"
             className="rounded-full border border-stone-200 bg-white px-4 py-1.5 text-xs font-medium text-stone-600 hover:border-primary hover:text-primary transition-colors"

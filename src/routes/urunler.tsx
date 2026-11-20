@@ -59,7 +59,7 @@ function AllProducts() {
           {q ? `“${q}” için arama sonuçları` : "Tüm Ürünler"}
         </h1>
         <p className="mt-2 text-stone-500">{products.length} ürün listeleniyor.</p>
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-nowrap gap-2 overflow-x-auto pb-2 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible [&>a]:shrink-0 [&>a]:whitespace-nowrap">
           <Link
             to="/urunler"
             className="rounded-full bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white"

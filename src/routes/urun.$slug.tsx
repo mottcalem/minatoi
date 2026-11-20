@@ -160,7 +160,7 @@ function ProductDetail() {
           <p className="text-xs font-semibold uppercase tracking-widest text-primary">
             {cat.label}
           </p>
-          <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl break-words">
+          <h1 className="mt-2 font-sans text-3xl font-bold leading-tight tracking-tight sm:text-4xl break-words">
             {product.name}
           </h1>
           {product.glasses && (
@@ -169,6 +169,27 @@ function ProductDetail() {
             </p>
           )}
           <p className="mt-3 text-muted-foreground">{product.shortDescription}</p>
+
+          <div className="mt-5 flex flex-wrap items-baseline gap-3">
+            {selectedPrice.oldPrice && selectedPrice.oldPrice > selectedPrice.price && (
+              <>
+                <span className="text-base text-muted-foreground line-through">
+                  {formatTL(selectedPrice.oldPrice)}
+                </span>
+                <span className="font-sans text-4xl font-bold tracking-tight text-primary sm:text-5xl">
+                  {formatTL(selectedPrice.price)}
+                </span>
+                <span className="rounded-full bg-accent/20 px-2 py-0.5 text-xs font-semibold text-accent">
+                  %{Math.round((1 - selectedPrice.price / selectedPrice.oldPrice) * 100)} indirim
+                </span>
+              </>
+            )}
+            {!(selectedPrice.oldPrice && selectedPrice.oldPrice > selectedPrice.price) && (
+              <span className="font-sans text-4xl font-bold tracking-tight text-primary sm:text-5xl">
+                {formatTL(selectedPrice.price)}
+              </span>
+            )}
+          </div>
 
           {/* Ölçü varyasyonları — admin panelden tanımlanır */}
           {product.sizes && product.sizes.length > 0 && (
@@ -201,27 +222,6 @@ function ProductDetail() {
               </div>
             </div>
           )}
-
-          <div className="mt-5 flex items-baseline gap-3">
-            {selectedPrice.oldPrice && selectedPrice.oldPrice > selectedPrice.price && (
-              <>
-                <span className="text-base text-muted-foreground line-through">
-                  {formatTL(selectedPrice.oldPrice)}
-                </span>
-                <span className="font-display text-3xl font-bold text-primary">
-                  {formatTL(selectedPrice.price)}
-                </span>
-                <span className="rounded-full bg-accent/20 px-2 py-0.5 text-xs font-semibold text-accent">
-                  %{Math.round((1 - selectedPrice.price / selectedPrice.oldPrice) * 100)} indirim
-                </span>
-              </>
-            )}
-            {!(selectedPrice.oldPrice && selectedPrice.oldPrice > selectedPrice.price) && (
-              <span className="font-display text-3xl font-bold text-primary">
-                {formatTL(selectedPrice.price)}
-              </span>
-            )}
-          </div>
 
           {(isCustomProduct(product) || isPetProduct) && (
             <div className="mt-6 rounded-2xl border border-stone-200 bg-stone-50 p-4">

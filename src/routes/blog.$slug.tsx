@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import type { BlogPost } from "@/data/blog";
 import { getBlogPost, getLatestPosts, BLOG_POSTS } from "@/data/blog";
+import { waLink } from "@/data/site";
 
 export const Route = createFileRoute("/blog/$slug")({
   head: ({ params }) => {
@@ -322,7 +323,7 @@ function BlogDetail() {
               <p className="font-semibold">Sorunuz mu var?</p>
               <p className="mt-1 text-sm text-white/70">WhatsApp üzerinden bize yazın.</p>
               <a
-                href="https://wa.me/905382120458?text=Merhaba%2C%20bilgi%20almak%20istiyorum."
+                href={waLink("Merhaba, bilgi almak istiyorum.")}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-4 flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#20ba58] transition"

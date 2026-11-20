@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BLOG_POSTS } from "@/data/blog";
+import { waLink } from "@/data/site";
 
 export const Route = createFileRoute("/blog/")({
   head: () => ({
@@ -210,7 +211,7 @@ function BlogIndex() {
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <a
-              href="https://wa.me/905382120458?text=Merhaba%2C%20bilgi%20almak%20istiyorum."
+              href={waLink("Merhaba, bilgi almak istiyorum.")}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center justify-center rounded-full bg-gradient-gold px-7 py-3.5 text-sm font-semibold text-white shadow-glow transition hover:brightness-110"

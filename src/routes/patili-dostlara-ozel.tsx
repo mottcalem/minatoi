@@ -1,5 +1,4 @@
 import { CustomDesignPrice } from "@/components/CustomDesignPrice";
-import { DesignChoice } from "@/components/DesignChoice";
 import type { Product } from "@/data/products";
 import { isCostumeProduct } from "@/data/catalog";
 import { getCustomContent } from "@/data/customContentActions";
@@ -65,43 +64,50 @@ function PatiliProductLanding() {
     );
   return (
     <main>
-      <section className="bg-stone-950 text-white">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
-          <p className="text-xs font-bold uppercase tracking-[.24em] text-stone-300">
-            MinaToi patili dostlar
-          </p>
-          <h1 className="mt-3 max-w-3xl font-display text-3xl font-bold sm:text-5xl">
-            Patili dostunuzun portresi, eşsiz bir anıya dönüşsün.
-          </h1>
-          <p className="mt-3 max-w-2xl text-stone-300">
-            Önce tasarım türünü, sonra tarzınızı seçin. Fotoğraf yükleme işlemi seçtiğiniz ürünün
-            sayfasında yapılır.
-          </p>
-        </div>
-      </section>
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
-        <h2 className="font-display text-2xl font-bold">Tasarım türünü seçin</h2>
-        <div className="mx-auto mt-10 grid max-w-4xl gap-4 md:grid-cols-2" role="tablist">
-          <DesignChoice
-            active={kind === "costume"}
-            title="Kostümlü Portre"
-            text="Dostunuzu seçtiğiniz eğlenceli karaktere dönüştürelim."
-            onClick={() => setKind("costume")}
-          />
-          <DesignChoice
-            active={false}
-            title="İllüstrasyonlu Portre"
-            text="Fotoğrafını farklı bir sanat stilinde yeniden yorumlayalım."
-            onClick={() => setKind("illustration")}
-          />
-        </div>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        <h1 className="text-2xl font-semibold tracking-tight">Patili Dostlara Özel</h1>
+        <PortraitTabs kind={kind} onChange={setKind} />
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {products.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}
         </div>
       </section>
     </main>
+  );
+}
+
+function PortraitTabs({
+  kind,
+  onChange,
+}: {
+  kind: PortraitKind;
+  onChange: (kind: PortraitKind) => void;
+}) {
+  return (
+    <div
+      className="mt-6 flex gap-6 border-b border-stone-200"
+      role="tablist"
+      aria-label="Portre türü"
+    >
+      {(
+        [
+          ["costume", "Kostümlü Portre"],
+          ["illustration", "İllüstrasyonlu Portre"],
+        ] as const
+      ).map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          role="tab"
+          aria-selected={kind === value}
+          onClick={() => onChange(value)}
+          className={`-mb-px border-b-2 pb-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 ${kind === value ? "border-stone-900 text-stone-900" : "border-transparent text-stone-500 hover:text-stone-900"}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -175,50 +181,10 @@ function PatiliDosyalaraOzel({
 
   return (
     <main className="overflow-hidden">
-      <section className="border-b border-stone-200 bg-white text-stone-900">
-        <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-8">
-          <div className="max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-[.24em] text-stone-500">
-              MinaToi patili dostlar
-            </p>
-            <h1 className="mt-2 font-display text-2xl font-bold leading-tight sm:text-3xl">
-              Patili dostunuzun portresi, eşsiz bir anıya dönüşsün.
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600">
-              Fotoğrafını paylaşın; onu ister eğlenceli bir kostümle, ister sanatsal bir
-              illüstrasyonla kişiye özel cam tabloya dönüştürelim.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-12">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[.2em] text-primary">
-            Tasarım türünü seçin
-          </p>
-          <h2 className="mt-3 font-display text-3xl font-bold sm:text-4xl">
-            Patili dostunuza özel bir portre
-          </h2>
-          <p className="mt-3 text-muted-foreground">
-            Kostümlü veya illüstrasyonlu portreyi seçin; tasarım alanı tercihinize göre yenilensin.
-          </p>
-        </div>
-        <div className="mx-auto mt-10 grid max-w-4xl gap-4 md:grid-cols-2" role="tablist">
-          <DesignChoice
-            active={kind === "costume"}
-            title="Kostümlü Portre"
-            text="Dostunuzu seçtiğiniz eğlenceli karaktere dönüştürelim."
-            onClick={() => switchKind("costume")}
-          />
-          <DesignChoice
-            active={kind === "illustration"}
-            title="İllüstrasyonlu Portre"
-            text="Fotoğrafını farklı bir sanat stilinde yeniden yorumlayalım."
-            onClick={() => switchKind("illustration")}
-          />
-        </div>
-        <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(290px,.65fr)]">
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        <h1 className="text-2xl font-semibold tracking-tight">Patili Dostlara Özel</h1>
+        <PortraitTabs kind={kind} onChange={switchKind} />
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(290px,.65fr)]">
           <section className="rounded-3xl border border-stone-200 bg-white p-5 shadow-elegant sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>

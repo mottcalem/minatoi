@@ -17,6 +17,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CartProvider } from "@/components/CartProvider";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { WhatsAppFloating } from "@/components/WhatsAppButton";
 import { captureCurrentAttribution } from "@/lib/orderAttribution";
 
 function NotFoundComponent() {
@@ -116,22 +117,6 @@ gtag('config', 'G-2C6547VHP4');
 gtag('config', 'AW-18304768905');`,
             },
           ]),
-      {
-        children: `window.chatwootSettings = {"position":"right","type":"expanded_bubble","launcherTitle":"Canlı Destek"};
-(function(d,t) {
-  var BASE_URL="https://login.engagemetriq.com";
-  var g=d.createElement(t),s=d.getElementsByTagName(t)[0];
-  g.src=BASE_URL+"/packs/js/sdk.js";
-  g.async = true;
-  s.parentNode.insertBefore(g,s);
-  g.onload=function(){
-    window.chatwootSDK.run({
-      websiteToken: '8mw3b8PoA96aKEA72uXqZpwE',
-      baseUrl: BASE_URL
-    })
-  }
-})(document,"script");`,
-      },
     ],
     meta: [
       { charSet: "utf-8" },
@@ -247,6 +232,7 @@ function RootComponent() {
             <Outlet />
           </main>
           <Footer />
+          {!/^\/admin(?:\/|$)/.test(pathname) && <WhatsAppFloating />}
         </div>
       </CartProvider>
     </QueryClientProvider>
