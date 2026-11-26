@@ -42,6 +42,75 @@ test("reminder has recovery link, strong guarantee, safe content and separate un
   assert.match(cartReminderMessage({ ...cart, test_mode: true }, links).subject, /^\[TEST\]/);
 });
 
+test("reminder shows saved cart images and up to three linked products, prioritizing matching categories", () => {
+  const links = reminderLinks(cart.id, secret, "https://minatoi.com");
+  const product = (slug, category, image = `/products/${slug}.jpg`) => ({
+    slug,
+    category,
+    image,
+    name: `Ürün ${slug}`,
+  });
+  const message = cartReminderMessage(cart, links, false, [
+    product("one", "cam", ""),
+    product("other", "ahşap"),
+    product("two", "cam"),
+    product("three", "cam"),
+    product("unsafe", "cam", "javascript:alert(1)"),
+    product("four", "ahşap"),
+  ]);
+  assert.match(message.html, /src="https:\/\/minatoi\.com\/one\.jpg"/);
+  assert.match(message.html, /Bunlar da İlginizi Çekebilir/);
+  assert.deepEqual(
+    [...message.html.matchAll(/href="https:\/\/minatoi\.com\/urun\/([^"]+)"/g)].map(
+      (match) => match[1],
+    ),
+    ["two", "three", "other"],
+  );
+  assert.match(message.html, /src="https:\/\/minatoi\.com\/products\/two\.jpg"/);
+  assert.match(message.text, /Ürün two · https:\/\/minatoi\.com\/urun\/two/);
+});
+
+test("reminder uses the cheapest size and its old price and advertises the active campaign", () => {
+  const links = reminderLinks(cart.id, secret, "https://minatoi.com");
+  const product = {
+    slug: "one",
+    name: "Cam Tablo",
+    category: "cam",
+    image: "/one.jpg",
+    price: 1200,
+    oldPrice: 1800,
+    sizePrices: [
+      { size: "60×90 cm", price: 1200, oldPrice: 1800 },
+      { size: "25×35 cm", price: 710, oldPrice: 850 },
+    ],
+  };
+  const catalog = [product, { ...product, slug: "two", name: "Öneri" }];
+  const promotions = {
+    showOldPrices: true,
+    secondProductEnabled: true,
+    secondProductPercent: 25,
+    codes: [{ code: "TEST10", percent: 10, active: true }],
+  };
+  const message = cartReminderMessage(cart, links, false, catalog, promotions);
+  assert.equal((message.html.match(/font-size:18px;color:#5f4a27">710 TL/g) ?? []).length, 2);
+  assert.match(message.html, /<del[^>]*>850 TL<\/del>/);
+  assert.doesNotMatch(message.html, /1\.800 TL|başlangıç fiyatı/);
+  assert.match(message.text, /en düşük fiyatlı üründe %25 indirim/);
+  const couponMessage = cartReminderMessage(
+    { ...cart, coupon_code: "TEST10" },
+    links,
+    false,
+    catalog,
+    {
+      ...promotions,
+      showOldPrices: false,
+    },
+  );
+  assert.match(couponMessage.text, /TEST10 koduyla sepetinizde %10 indirim/);
+  assert.match(couponMessage.html, /<del[^>]*>850 TL/);
+  assert.doesNotMatch(couponMessage.html, /%25/);
+});
+
 test("worker only takes due carts under lock, checks successful payment and optout, then sends once", async () => {
   const queries = [];
   const db = {

@@ -1,5 +1,9 @@
+import { catalogProducts } from "../../src/data/catalog";
+import { CUSTOM_PRODUCTS } from "../../src/data/customProducts";
+import { readPromotions } from "../utils/promotionStore";
 import { deliverNextCartReminder } from "../notifications/cartReminders";
 import { definePlugin } from "nitro";
+import { readProductRows } from "../utils/productRepository";
 import { withTransaction } from "../utils/database";
 import { deliverNextEmail } from "../notifications/queue";
 import { createOrderMailer } from "../notifications/smtp";
@@ -18,7 +22,13 @@ export default definePlugin((nitro) => {
         for (let i = 0; i < 10; i++) {
           if (
             !(await withTransaction((client) =>
-              deliverNextCartReminder(client, mailer.sendReminder),
+              deliverNextCartReminder(client, async (cart) => {
+                const catalog = catalogProducts(
+                  await readProductRows(client),
+                  CUSTOM_PRODUCTS,
+                ).storefront;
+                await mailer.sendReminder(cart, catalog, await readPromotions(client));
+              }),
             ))
           )
             break;

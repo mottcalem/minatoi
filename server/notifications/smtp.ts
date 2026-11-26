@@ -1,4 +1,10 @@
-import { cartReminderMessage, reminderLinks, type ReminderCart } from "./cartReminders.ts";
+import type { Promotions } from "../../src/data/promotions.ts";
+import {
+  cartReminderMessage,
+  reminderLinks,
+  type ReminderCart,
+  type ReminderProduct,
+} from "./cartReminders.ts";
 import nodemailer from "nodemailer";
 import { z } from "zod";
 import { orderMessage, type Audience, type EmailOrder } from "./messages.ts";
@@ -44,7 +50,11 @@ export function createOrderMailer(env: NodeJS.ProcessEnv = process.env) {
   return {
     verify: () => transport.verify(),
     close: () => transport.close(),
-    async sendReminder(cart: ReminderCart) {
+    async sendReminder(
+      cart: ReminderCart,
+      catalog: readonly ReminderProduct[] = [],
+      promotions?: Promotions,
+    ) {
       const links = reminderLinks(
         cart.id,
         env.CART_REMINDER_SECRET ?? "",
@@ -55,7 +65,7 @@ export function createOrderMailer(env: NodeJS.ProcessEnv = process.env) {
         to: override ?? email.parse(cart.email),
         replyTo: admin,
         messageId: `<${cart.id}.cart-reminder@${from.split("@")[1]}>`,
-        ...cartReminderMessage(cart, links, Boolean(override)),
+        ...cartReminderMessage(cart, links, Boolean(override), catalog, promotions),
       });
       if (!result.accepted.length || result.rejected.length)
         throw new Error("SMTP recipient rejected");
