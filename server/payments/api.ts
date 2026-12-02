@@ -166,8 +166,15 @@ export function createPaymentAPI({
           }
           if (!nextStatus) return;
           await client.query(
-            "UPDATE orders SET status=$2,paid_at=CASE WHEN $2='paid' THEN now() ELSE NULL END,failure_code=$3,iframe_token=NULL WHERE id=$1",
-            [data.merchant_oid, nextStatus, data.failed_reason_code?.slice(0, 40) ?? null],
+            "UPDATE orders SET status=$2,paid_at=CASE WHEN $2='paid' THEN now() ELSE NULL END,failure_code=$3,failure_message=$4,iframe_token=NULL WHERE id=$1",
+            [
+              data.merchant_oid,
+              nextStatus,
+              nextStatus === "failed" ? data.failed_reason_code?.trim().slice(0, 40) || null : null,
+              nextStatus === "failed"
+                ? data.failed_reason_msg?.replace(/\0/g, "").trim().slice(0, 500) || null
+                : null,
+            ],
           );
           if (nextStatus === "paid") await queueOrderEmails(client, data.merchant_oid);
         });
@@ -399,14 +406,23 @@ export function createPaymentAPI({
         return json({ id, access, token: result.token, amount: priced.amount });
       }
       if (path === "/api/checkout/admin") {
-        throttle("admin", 10);
+        throttle("admin-list", 300);
         const actual = typeof input.token === "string" ? input.token : "";
-        if (!(await adminAuthorized(actual))) throw new PublicError("Şifre doğrulanamadı.", 401);
+        if (!(await adminAuthorized(actual))) throw new PublicError("Oturum doğrulanamadı.", 401);
+        throttle("admin-list:" + digest(actual), 60);
         const page =
           Number.isInteger(input.page) && input.page >= 0 ? Math.min(input.page, 10000) : 0;
+        const status = input.status ?? "all";
+        if (!["all", "paid", "failed", "pending", "awaiting_transfer"].includes(status))
+          throw new PublicError("Geçersiz ödeme durumu.");
         const result = await getPool().query(
-          "SELECT id,customer,items,amount,discount,status,test_mode,payment_method,created_at,attribution FROM orders ORDER BY created_at DESC LIMIT 50 OFFSET $1",
-          [page * 50],
+          `SELECT id,customer,items,amount,discount,status,test_mode,payment_method,created_at,
+                  attribution,failure_code,to_jsonb(o)->>'failure_message' AS failure_message
+           FROM orders AS o
+           WHERE ($2::text = 'all' OR status = $2)
+           ORDER BY created_at DESC, id DESC
+           LIMIT 50 OFFSET $1`,
+          [page * 50, status],
         );
         return json(result.rows);
       }

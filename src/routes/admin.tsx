@@ -49,9 +49,9 @@ type AdminTab =
   | "custom";
 
 const ADMIN_TABS: { id: AdminTab; label: string }[] = [
+  { id: "orders", label: "Sipariş Yönetimi" },
   { id: "custom", label: "Özel Tasarımlar / Örnekler" },
   { id: "promotions", label: "Kampanyalar / Kodlar" },
-  { id: "orders", label: "Siparişler" },
   { id: "products", label: "Ürün Yönetimi" },
   { id: "categories", label: "Kategoriler" },
   { id: "announcements", label: "Duyuru Bandı" },
@@ -598,7 +598,7 @@ function AdminPage({
   const [bulkPrices, setBulkPrices] = useState("25/35 | 710\n60/90 | 1890");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<AdminTab>("products");
+  const [tab, setTab] = useState<AdminTab>("orders");
   const [mode, setMode] = useState<"list" | "add" | "edit">("list");
   const [editing, setEditing] = useState<Product | null>(null);
   const [formInitial, setFormInitial] = useState<Product | null>(null);

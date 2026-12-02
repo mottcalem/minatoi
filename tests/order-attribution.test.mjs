@@ -21,7 +21,7 @@ test("UTM survives navigation and direct return; latest campaign replaces it", (
     s,
     now,
   );
-  assert.equal(attributionLabel(meta), "Meta (Facebook / Instagram)");
+  assert.equal(attributionLabel(meta), "Meta");
   assert.equal(meta.utm_campaign, "portraits");
   assert(!JSON.stringify(meta).includes("private-id"));
   assert.deepEqual(
@@ -53,7 +53,7 @@ test("UTM survives navigation and direct return; latest campaign replaces it", (
 });
 test("click and external referrer fallbacks classify Meta and Google; UTM takes precedence", () => {
   for (const [query, label] of [
-    ["fbclid=x", "Meta (Facebook / Instagram)"],
+    ["fbclid=x", "Meta"],
     ["gclid=x", "Google Ads"],
     ["wbraid=x", "Google Ads"],
     ["gbraid=x", "Google Ads"],
@@ -78,7 +78,7 @@ test("click and external referrer fallbacks classify Meta and Google; UTM takes 
     attributionLabel(
       captureAttribution("https://minatoi.com/", "https://l.instagram.com/private", storage(), now),
     ),
-    "Meta (Facebook / Instagram)",
+    "Meta",
   );
   assert.equal(attributionLabel({}), "Kaynak kaydedilmemiş");
 });

@@ -21,7 +21,7 @@ export function AnnouncementBar() {
     };
   }, []);
 
-  const visible = announcements.filter((text) => !/indirim|kampanya|%/i.test(text));
+  const visible = [...announcements];
   if (promotions.secondProductEnabled)
     visible.push(`2. Üründe %${promotions.secondProductPercent} İndirim`);
   if (!visible.length) return null;

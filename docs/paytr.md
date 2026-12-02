@@ -36,6 +36,18 @@ Aynı ödeme isteği tekrarlandığında mevcut ödeme oturumu kullanılır. Tar
 
 Yönetim panelinin Siparişler sekmesi mevcut admin oturumunu kullanır; ikinci kez şifre istemez. Havale siparişleri panelde “Havale bekleniyor” görünür. Para banka hesabına ulaştıktan sonra “Ödeme geldi” ile onaylanır; ulaşmadan onaylanmamalıdır.
 
+Kart ödemesi, PayTR bildirimi doğrulanana kadar beklemede görünür. Başarısız
+bildirim geldiğinde PayTR hata kodu ve mesajı sipariş ayrıntısında gösterilir.
+PayTR ödeme oturumunu açmayı reddederse ayrıntıda oturum hatası gösterilir.
+Eski kayıtlarda yalnızca hata kodu varsa bilinen kodun açıklaması gösterilir.
+
+Bu sürümü mevcut sipariş veritabanıyla başlatmadan önce `failure_message`
+kolonunu ekleyin. Yeni kurulumlarda `npm run db:orders` bu kolonu oluşturur.
+
+```sql
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS failure_message text;
+```
+
 Yeni siparişlerde yalnızca kartla ödeme kabul edilir. Havale/EFT oluşturma uç noktası eski ortam ayarlarından bağımsız olarak HTTP 410 döndürür. Eski havale siparişlerinin durum ve yönetim desteği korunur.
 
 ## Doğrulama

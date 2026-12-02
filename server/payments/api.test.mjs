@@ -48,8 +48,12 @@ function fixture(options = {}) {
       }
       if (sql.includes("WHERE request_id=$1"))
         return found([...rows.values()].filter((r) => r.request_id === args[0]));
-      if (sql.includes("FROM orders ORDER BY created_at DESC"))
-        return found([...rows.values()].slice(args[0], args[0] + 50));
+      if (sql.includes("ORDER BY created_at DESC, id DESC"))
+        return found(
+          [...rows.values()]
+            .filter((row) => args[1] === "all" || row.status === args[1])
+            .slice(args[0], args[0] + 50),
+        );
       if (sql.startsWith("SELECT")) {
         let r = rows.get(args[0]);
         if (sql.includes("access_hash=$2") && r?.access_hash !== args[1]) r = undefined;
@@ -80,6 +84,8 @@ function fixture(options = {}) {
       if (sql.startsWith("UPDATE orders SET status=$2")) {
         updates++;
         r.status = args[1];
+        r.failure_code = args[2];
+        r.failure_message = args[3];
         r.iframe_token = null;
         return found([]);
       }
@@ -148,8 +154,15 @@ function fixture(options = {}) {
         body: JSON.stringify(body),
       }),
     );
-  const callback = (id, status = "success", amount = "106750", path = "/api/paytr/callback") => {
+  const callback = (
+    id,
+    status = "success",
+    amount = "106750",
+    path = "/api/paytr/callback",
+    details = {},
+  ) => {
     const data = {
+      ...details,
       merchant_oid: id,
       status,
       total_amount: amount,
@@ -269,6 +282,23 @@ test("callback failure keeps order unpaid and does not require payment enablemen
   f.env.PAYTR_ENABLED = "0";
   assert.equal(await (await f.callback(order.id, "failed", "0")).text(), "OK");
   assert.equal(f.rows.get(order.id).status, "failed");
+});
+test("admin lists PayTR failure details only in the matching payment filter", async () => {
+  const f = fixture();
+  const order = await (await f.request("/api/checkout/start", f.input())).json();
+  const result = await f.callback(order.id, "failed", "0", "/api/paytr/callback", {
+    failed_reason_code: "0",
+    failed_reason_msg: "Kart bakiyesi yetersiz.",
+  });
+  assert.equal(await result.text(), "OK");
+  const list = (status) =>
+    f.request("/api/checkout/admin", { token: f.env.ADMIN_PASS_HASH, status });
+  const [failed] = await (await list("failed")).json();
+  assert.equal(failed.id, order.id);
+  assert.equal(failed.failure_code, "0");
+  assert.equal(failed.failure_message, "Kart bakiyesi yetersiz.");
+  assert.deepEqual(await (await list("paid")).json(), []);
+  assert.equal((await list("unknown")).status, 400);
 });
 test("validation, price change and disabled mode never call PayTR", async () => {
   const f = fixture();
@@ -504,6 +534,16 @@ test("admin order endpoints accept centrally verified sessions rather than passw
   const f = fixture({ authorizeAdmin: async (token) => token === session });
   assert.equal((await f.request("/api/checkout/admin", { token: session })).status, 200);
   assert.equal((await f.request("/api/checkout/admin", { token: "invalid" })).status, 401);
+});
+
+test("admin order listing allows frequent filter changes and limits each session separately", async () => {
+  const f = fixture({ authorizeAdmin: async (token) => token === "first" || token === "second" });
+  const list = (token, status = "all") => f.request("/api/checkout/admin", { token, status });
+  for (let index = 0; index < 60; index++) {
+    assert.equal((await list("first", index % 2 ? "paid" : "failed")).status, 200);
+  }
+  assert.equal((await list("first")).status, 429);
+  assert.equal((await list("second")).status, 200);
 });
 
 test("personalized purchase validates upload before charging and persists photo with paid order", async () => {

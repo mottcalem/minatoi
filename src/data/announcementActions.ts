@@ -28,6 +28,7 @@ export const saveAnnouncements = createServerFn({ method: "POST" })
       throw new Error("Oturum doğrulanamadı. Tekrar giriş yapın.");
     }
     const { writeAnnouncements } = await import("../../server/utils/announcementStore");
-    await writeAnnouncements(currentAnnouncements(data.announcements));
-    return { ok: true };
+    const announcements = currentAnnouncements(data.announcements);
+    await writeAnnouncements(announcements);
+    return { announcements };
   });

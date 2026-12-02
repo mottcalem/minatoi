@@ -9,12 +9,36 @@ yeni ürünlere otomatik ortak görsel eklenmez. Ortak görsel yönetim sekmesi 
 (`127.0.0.1:15432` → `104.233.4.39` üzerindeki `127.0.0.1:5432`) ile bağlanır.
 Yerel PostgreSQL kopyası kullanılmaz. Yerel panelde yapılan veri değişiklikleri canlı veriyi etkiler.
 
-Mevcut SSH tüneli açık olduğu sürece bu bağlantı kullanılabilir. Otomatik tünel
-başlatma kurulmadı. Önceden çalışan geliştirme sunucusunu `.env` değişikliğini
-alması için yeniden başlatın. Parola yalnızca git dışındaki `.env` içindedir.
-Sunucu verileri üzerine yerel yedek aktarılmadı.
+SSH tüneli kapalıysa `ECONNREFUSED 127.0.0.1:15432` hatası alınır. Canlı veriye
+erişmeniz gerektiğinde yetkili SSH hesabınızla tüneli açın ve aynı terminali açık bırakın.
+
+```sh
+ssh -NT -o ExitOnForwardFailure=yes -p 25416 -L 127.0.0.1:15432:127.0.0.1:5432 SSH_KULLANICISI@104.233.4.39
+```
+
+Ardından proje dizininde `npm run dev` çalıştırın. Canlı veriye bağlıyken
+geliştirme panelindeki kayıt ve sipariş işlemleri üretim verisini etkiler.
 
 # Yerel PostgreSQL
+
+Mevcut `.env` dosyasına dokunmadan ayrı bir yerel veritabanıyla çalışmak için,
+çalışan yerel PostgreSQL sunucusunda yeni bir `minatoi_dev` veritabanı oluşturun.
+Proje dizininde bağlantıyı kendi yerel PostgreSQL bilgilerinize göre ayarlayarak
+şu komutları çalıştırın.
+
+```sh
+export DATABASE_URL='postgresql://localhost:5432/minatoi_dev'
+export PAYTR_ENABLED=0 ORDER_EMAIL_ENABLED=0 CART_REMINDER_ENABLED=0
+npm run db:init
+npm run db:orders
+node scripts/init-admin-users.mjs
+npm run dev -- --host 127.0.0.1 --port 8080 --strictPort
+```
+
+Yeni terminalde sunucuyu başlatmadan önce `export` komutlarını tekrarlayın.
+Bu kurulum başlangıç kataloğunu kullanır ve canlı siparişleri içermez. Admin
+kurulumu için mevcut giriş ayarlarının bulunduğu `.env` gerekir. Başka bir port
+kullanırsanız `CHECKOUT_ALLOWED_ORIGINS` değişkenine tam yerel adresi ekleyin.
 
 Proje kökündeki `.env` dosyasına bağlantıyı ekleyin:
 
@@ -24,7 +48,7 @@ DATABASE_URL=postgresql://postgres:PAROLA@localhost:5432/minatoi
 
 Parolada URL için özel karakterler varsa URL kodlaması kullanın. Bu değişkene `VITE_` öneki eklemeyin; bağlantı yalnızca sunucuda kullanılır.
 
-`npm run db:init` komutu ürün ve duyuru tablolarını oluşturur ve mevcut `minatoi_content` ürün listesini bir transaction içinde aktarır. Eski kayıt yoksa başlangıç kaynağı `public/products.json` olur. Aktarılan tüm alanlar ve sıralama kaynakla birebir karşılaştırılır; uyuşmazlık varsa işlem geri alınır. `schema_migrations` kaydı sayesinde komut tekrar çalıştırıldığında ürünler yeniden eklenmez veya eski verilerle değiştirilmez. Bu komut Node.js 22.18+ gerektirir.
+`npm run db:init` komutu ürün ve duyuru tablolarını oluşturur ve mevcut `minatoi_content` ürün listesini bir transaction içinde aktarır. Eski kayıt yoksa başlangıç kaynağı `public/products.json` olur. Güncel katalogda kullanılan alanlar ve sıralama kaynakla karşılaştırılır. Eski Shopier bağlantıları karşılaştırma dışında tutulur. Uyuşmazlık varsa işlem geri alınır. `schema_migrations` kaydı sayesinde komut tekrar çalıştırıldığında ürünler yeniden eklenmez veya eski verilerle değiştirilmez. Bu komut Node.js 22.18+ gerektirir.
 
 İlk çalıştırmada `announcements` tablosu da hazırlanır ve `002_announcements` migration'ı ile kayan duyuru bandının varsayılan metinleri eklenir. Tablo doluysa hiçbir değere dokunulmaz; yönetim panelindeki "Duyuru Bandı" modülünden güncellenir.
 

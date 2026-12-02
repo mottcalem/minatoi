@@ -27,14 +27,12 @@ export function attributionLabel(value?: OrderAttribution | null): string {
   if (!value?.capturedAt) return "Kaynak kaydedilmemiş";
   const source = value.utm_source?.toLowerCase() || "";
   const host = value.referrerHost || "";
-  if (/^(meta|facebook|instagram|fb|ig)([._ -]|$)/.test(source))
-    return "Meta (Facebook / Instagram)";
+  if (/^(meta|facebook|instagram|fb|ig)([._ -]|$)/.test(source)) return "Meta";
   if (/^google([._ -]|$)/.test(source)) return "Google";
   if (source) return value.utm_source!;
   if (value.googleClick) return "Google Ads";
-  if (value.metaClick) return "Meta (Facebook / Instagram)";
-  if (/(^|\.)(facebook\.com|instagram\.com|fb\.com)$/.test(host))
-    return "Meta (Facebook / Instagram)";
+  if (value.metaClick) return "Meta";
+  if (/(^|\.)(facebook\.com|instagram\.com|fb\.com)$/.test(host)) return "Meta";
   if (/(^|\.)google\.[a-z.]+$/.test(host)) return "Google";
   return host || "Doğrudan / bilinmiyor";
 }

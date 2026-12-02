@@ -48,10 +48,10 @@ export function AnnouncementManager() {
     setMessage("");
     setError(false);
     try {
-      await saveAnnouncements({
+      const { announcements } = await saveAnnouncements({
         data: { token: localStorage.getItem("admin_token") ?? "", announcements: list },
       });
-      setItems(list);
+      setItems(announcements);
       setMessage("Duyurular kaydedildi. Kayan bant anında güncellenir.");
     } catch (err) {
       setError(true);
@@ -95,7 +95,8 @@ export function AnnouncementManager() {
       <p className="mt-1 text-sm text-stone-500">
         Üst siyah bantta kayan duyuruları buradan yönetin. En fazla 20 duyuru; her metin en fazla
         200 karakter. Sıralama banttaki akışı belirler. Değişiklikler kaydedildiğinde tüm
-        ziyaretçiler güncel listeyi görür.
+        ziyaretçiler güncel listeyi görür. Kampanya duyuruları Kampanyalar / Kodlar ayarlarından
+        otomatik gelir.
       </p>
       <fieldset disabled={!ready || busy} className="mt-4 space-y-3 disabled:opacity-60">
         {ready && !items.length && (

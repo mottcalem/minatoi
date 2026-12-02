@@ -82,10 +82,12 @@ try {
       ? legacy.rows[0].content
       : JSON.parse(await readFile(new URL("../public/products.json", import.meta.url), "utf8"));
     validateProducts(source);
-    await writeProductRows(client, source);
+    // The current catalog no longer reads legacy Shopier checkout links.
+    const catalog = source.map(({ shopierUrl, ...product }) => product);
+    await writeProductRows(client, catalog);
     assert.deepStrictEqual(
       await readProductRows(client),
-      source,
+      catalog,
       "Ürün aktarımı kaynakla eşleşmedi.",
     );
     await client.query("INSERT INTO schema_migrations(version) VALUES ($1)", [migration]);

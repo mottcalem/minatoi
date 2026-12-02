@@ -8,7 +8,9 @@ export const DEFAULT_ANNOUNCEMENTS: string[] = [
   "Hasarsız Teslimat Garantisi",
 ];
 
-/** Eski kayıtlardaki artık sunulmayan ödeme duyurularını gösterme. */
+/** Kampanya metinleri kampanya ayarlarından üretilir. */
 export function currentAnnouncements(items: string[]): string[] {
-  return items.filter((text) => !/kap[ıi]da\s*ödeme/iu.test(text));
+  return items.filter(
+    (text) => !/kap[ıi]da\s*ödeme|indirim|kampanya|%/u.test(text.toLocaleLowerCase("tr-TR")),
+  );
 }

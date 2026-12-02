@@ -161,6 +161,7 @@ export const ORDER_SCHEMA = `CREATE TABLE IF NOT EXISTS orders (
  failure_code text, created_at timestamptz NOT NULL DEFAULT now(), paid_at timestamptz,
  consent_at timestamptz NOT NULL DEFAULT now(), consent_version text NOT NULL DEFAULT 'checkout-v1'
 ); CREATE INDEX IF NOT EXISTS orders_created_idx ON orders(created_at DESC);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS failure_message text;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount integer NOT NULL DEFAULT 0 CHECK(discount>=0);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS attribution jsonb NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method text NOT NULL DEFAULT 'card';
