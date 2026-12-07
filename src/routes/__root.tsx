@@ -80,6 +80,8 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
+const privatePage = (pathname: string) => /^\/(?:admin|siparis-sorgula)(?:\/|$)/.test(pathname);
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: ({ matches }) => ({
     scripts: [
@@ -87,10 +89,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         // Read the current path at send time, including SPA and back/forward navigation.
         children: `Object.defineProperty(window, 'ga-disable-G-2C6547VHP4', {
   configurable: true,
-  get: function() { return /^\\/admin(?:\\/|$)/.test(window.location.pathname); }
+  get: function() { return /^\\/(?:admin|siparis-sorgula)(?:\\/|$)/.test(window.location.pathname); }
 });`,
       },
-      ...(matches.some((match) => /^\/admin(?:\/|$)/.test(match.pathname))
+      ...(matches.some((match) => privatePage(match.pathname))
         ? []
         : [
             {
@@ -174,8 +176,8 @@ gtag('config', 'AW-18304768905');`,
 });
 
 function RootShell({ children }: { children: ReactNode }) {
-  const isAdmin = useRouterState({
-    select: (state) => /^\/admin(?:\/|$)/.test(state.location.pathname),
+  const isPrivate = useRouterState({
+    select: (state) => privatePage(state.location.pathname),
   });
   return (
     <html lang="tr" suppressHydrationWarning>
@@ -183,7 +185,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body suppressHydrationWarning>
-        {!isAdmin && (
+        {!isPrivate && (
           <noscript>
             <img
               height="1"
@@ -212,7 +214,7 @@ function RootComponent() {
   useEffect(() => {
     if (lastPageView.current === pathname) return;
     lastPageView.current = pathname;
-    if (/^\/admin(?:\/|$)/.test(pathname)) return;
+    if (privatePage(pathname)) return;
     const tagWindow = window as Window & { gtag?: (...args: unknown[]) => void };
     tagWindow.gtag?.("event", "conversion", {
       send_to: "AW-18304768905/mBBOCJy3--AcEIm3sphE",

@@ -20,6 +20,7 @@ const NAV_ITEMS: StaticNavItem[] = [
   { to: "/kisiye-ozel", label: "Kişiye Özel" },
   { to: "/patili-dostlara-ozel", label: "Patili Dostlara Özel" },
   { to: "/blog", label: "Blog" },
+  { to: "/siparis-sorgula", label: "Sipariş sorgula" },
 ];
 
 function ChevronDown({ className }: { className?: string }) {

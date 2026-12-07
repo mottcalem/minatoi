@@ -5,6 +5,7 @@ import { formatTL } from "@/data/products";
 import { attributionLabel, type OrderAttribution } from "@/lib/orderAttribution";
 type Order = {
   id: string;
+  code: string;
   customer: {
     name: string;
     email: string;
@@ -197,7 +198,7 @@ export function OrderManager() {
                 </summary>
                 <div className="border-t bg-stone-50/60 px-4 py-4 text-sm">
                   <p className="break-all">
-                    <strong>Sipariş no</strong> {o.id}
+                    <strong>Sipariş no</strong> {o.code}
                   </p>
                   <p>{o.payment_method === "bank_transfer" ? "Havale/EFT" : "Kart"}</p>
                   {note && !showFailure && <p className="font-medium break-words">{note}</p>}

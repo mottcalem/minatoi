@@ -5,7 +5,9 @@ import type { Pool, PoolClient } from "pg";
 import type { Product } from "../../src/data/products";
 import {
   type OrderItem,
+  formatOrderCode,
   checkoutSchema,
+  parseOrderCode,
   priceCart,
   sign,
   verifyCallback,
@@ -13,7 +15,17 @@ import {
   paymentBasket,
 } from "./core.ts";
 
+import {
+  createLookupLink,
+  findLookupOrders,
+  lookupPhoneVariants,
+  orderSummaryColumns,
+  publicOrderSummary,
+  readLookupOrders,
+} from "./orderLookup.ts";
+
 type Dependencies = {
+  sendOrderLookup?: (recipient: string, link: string) => Promise<void>;
   hydrateOrderItems?: (items: OrderItem[]) => Promise<OrderItem[]>;
   authorizeAdmin?: (token: string) => Promise<boolean>;
   queueOrderEmails?: (client: Pick<PoolClient, "query">, orderId: string) => Promise<void>;
@@ -26,6 +38,7 @@ type Dependencies = {
 };
 export function createPaymentAPI({
   getPool,
+  sendOrderLookup,
   hydrateOrderItems = async (items) => {
     if (items.some((item) => item.customization)) throw new Error("Kişiselleştirme doğrulanamadı.");
     return items;
@@ -216,6 +229,44 @@ export function createPaymentAPI({
           throw new PublicError("Sepet doğrulanamadı.");
         }
       }
+      if (path === "/api/checkout/order-lookup") {
+        throttle("order-lookup", 90);
+        const { kind } = input;
+        const value = typeof input.value === "string" ? input.value.trim() : "";
+        const key =
+          kind === "phone"
+            ? lookupPhoneVariants(value)[0]
+            : kind === "code" &&
+                (parseOrderCode(value) !== undefined || /^MT[a-f0-9]{32}$/i.test(value))
+              ? value.toUpperCase()
+              : undefined;
+        if (!key || value.length > 40)
+          throw new PublicError("Sipariş numarasını veya telefonu kontrol edin.");
+        throttle("order-lookup:" + digest(key), 3);
+        if (!sendOrderLookup)
+          throw new PublicError("Sipariş sorgulama şu anda kullanılamıyor.", 503);
+        const orders = await findLookupOrders(getPool(), kind, value);
+        if (orders.length) {
+          try {
+            throttle("order-lookup-recipient:" + digest(orders[0].email), 3);
+            const link = await createLookupLink(getPool(), orders, request.headers.get("origin")!);
+            void sendOrderLookup(orders[0].email, link).catch(() => {
+              console.error("[order-lookup] Verification email delivery failed");
+            });
+          } catch (error) {
+            if (!(error instanceof PublicError)) throw error;
+          }
+        }
+        return json({ ok: true });
+      }
+      if (path === "/api/checkout/order-lookup-details") {
+        throttle("order-lookup-details", 180);
+        if (typeof input.token !== "string" || !/^[a-f0-9]{64}$/.test(input.token))
+          throw new PublicError("Bağlantı geçersiz veya süresi dolmuş.", 404);
+        const orders = await readLookupOrders(getPool(), input.token);
+        if (!orders.length) throw new PublicError("Bağlantı geçersiz veya süresi dolmuş.", 404);
+        return json({ orders });
+      }
       if (path === "/api/checkout/status") {
         throttle("status", 300);
         if (
@@ -226,29 +277,21 @@ export function createPaymentAPI({
         )
           throw new PublicError("Sipariş bulunamadı.", 404);
         const result = await getPool().query(
-          "SELECT id,status,amount,test_mode,payment_method,items FROM orders WHERE id=$1 AND access_hash=$2",
+          `SELECT o.id,o.status,${orderSummaryColumns} FROM orders o
+           WHERE o.id=$1 AND o.access_hash=$2 AND
+           (o.created_at > now() - interval '45 minutes' OR o.paid_at > now() - interval '45 minutes')`,
           [input.id, digest(input.access)],
         );
         if (!result.rowCount) throw new PublicError("Sipariş bulunamadı.", 404);
         const order = result.rows[0];
         return json({
           id: order.id,
+          code: formatOrderCode(order.order_number),
           status: order.status,
           amount: order.amount,
           test_mode: order.test_mode,
           payment_method: order.payment_method,
-          ...(order.status === "paid"
-            ? {
-                items: (order.items ?? []).map((item: OrderItem) => ({
-                  slug: item.slug,
-                  name: item.name,
-                  size: item.size,
-                  quantity: item.quantity,
-                  unitAmount: item.unitAmount,
-                  discount: item.discount,
-                })),
-              }
-            : {}),
+          ...(order.status === "paid" ? publicOrderSummary(order) : {}),
           ...(order.payment_method === "bank_transfer" && bankConfig()
             ? { bankTransfer: bankConfig() }
             : {}),
@@ -416,7 +459,7 @@ export function createPaymentAPI({
         if (!["all", "paid", "failed", "pending", "awaiting_transfer"].includes(status))
           throw new PublicError("Geçersiz ödeme durumu.");
         const result = await getPool().query(
-          `SELECT id,customer,items,amount,discount,status,test_mode,payment_method,created_at,
+          `SELECT id,order_number,customer,items,amount,discount,status,test_mode,payment_method,created_at,
                   attribution,failure_code,to_jsonb(o)->>'failure_message' AS failure_message
            FROM orders AS o
            WHERE ($2::text = 'all' OR status = $2)
@@ -424,7 +467,12 @@ export function createPaymentAPI({
            LIMIT 50 OFFSET $1`,
           [page * 50, status],
         );
-        return json(result.rows);
+        return json(
+          result.rows.map(({ order_number, ...order }) => ({
+            ...order,
+            code: formatOrderCode(order_number),
+          })),
+        );
       }
       if (path === "/api/checkout/admin-order-status") {
         throttle("admin-status", 30);

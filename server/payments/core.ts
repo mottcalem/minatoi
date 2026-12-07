@@ -151,6 +151,23 @@ export function verifyCallback(body: Record<string, string>, key: string, salt: 
   const actual = Buffer.from(body.hash ?? "");
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
+const orderCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function formatOrderCode(orderNumber: number) {
+  return Array.from(
+    orderNumber.toString(32).padStart(5, "0"),
+    (digit) => orderCodeAlphabet[parseInt(digit, 32)],
+  ).join("");
+}
+
+export function parseOrderCode(value: string) {
+  const digits = Array.from(value.toUpperCase(), (character) =>
+    orderCodeAlphabet.indexOf(character),
+  );
+  if (digits.length !== 5 || digits.includes(-1)) return undefined;
+  return digits.reduce((value, digit) => value * 32 + digit, 0);
+}
+
 export const ORDER_SCHEMA = `CREATE TABLE IF NOT EXISTS orders (
  id text PRIMARY KEY, request_id uuid NOT NULL UNIQUE, request_hash text NOT NULL,
  access_hash text NOT NULL, customer jsonb NOT NULL, items jsonb NOT NULL,
@@ -161,6 +178,9 @@ export const ORDER_SCHEMA = `CREATE TABLE IF NOT EXISTS orders (
  failure_code text, created_at timestamptz NOT NULL DEFAULT now(), paid_at timestamptz,
  consent_at timestamptz NOT NULL DEFAULT now(), consent_version text NOT NULL DEFAULT 'checkout-v1'
 ); CREATE INDEX IF NOT EXISTS orders_created_idx ON orders(created_at DESC);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS order_number integer GENERATED ALWAYS AS IDENTITY
+  (START WITH 0 MINVALUE 0 MAXVALUE 33554431);
+CREATE UNIQUE INDEX IF NOT EXISTS orders_order_number_idx ON orders(order_number);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS failure_message text;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount integer NOT NULL DEFAULT 0 CHECK(discount>=0);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS attribution jsonb NOT NULL DEFAULT '{}'::jsonb;
@@ -168,7 +188,16 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method text NOT NULL DEFAULT
 ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
 ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK(status IN ('pending','awaiting_transfer','paid','failed'));
 ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_method_check;
-ALTER TABLE orders ADD CONSTRAINT orders_payment_method_check CHECK(payment_method IN ('card','bank_transfer'));`;
+ALTER TABLE orders ADD CONSTRAINT orders_payment_method_check CHECK(payment_method IN ('card','bank_transfer'));
+CREATE INDEX IF NOT EXISTS orders_lookup_phone_idx
+  ON orders ((regexp_replace(customer->>'phone', '[^0-9]', '', 'g')))
+  WHERE status='paid' AND NOT test_mode;
+CREATE TABLE IF NOT EXISTS order_lookup_links (
+  token_hash text PRIMARY KEY,
+  order_ids text[] NOT NULL,
+  expires_at timestamptz NOT NULL DEFAULT now() + interval '20 minutes'
+);
+CREATE INDEX IF NOT EXISTS order_lookup_links_expiry_idx ON order_lookup_links(expires_at);`;
 
 /** Called under SELECT FOR UPDATE; terminal orders cannot be fulfilled twice. */
 export function paymentTransition(

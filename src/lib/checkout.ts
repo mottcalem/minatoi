@@ -1,8 +1,10 @@
 export class CheckoutError extends Error {
   order?: { id: string; access: string };
-  constructor(message: string, order?: { id: string; access: string }) {
+  status?: number;
+  constructor(message: string, order?: { id: string; access: string }, status?: number) {
     super(message);
     this.order = order;
+    this.status = status;
   }
 }
 export async function checkoutRequest(path: string, data: unknown) {
@@ -23,6 +25,7 @@ export async function checkoutRequest(path: string, data: unknown) {
     throw new CheckoutError(
       result.error ?? "İşlem tamamlanamadı.",
       result.id && result.access ? { id: result.id, access: result.access } : undefined,
+      response.status,
     );
   return result;
 }

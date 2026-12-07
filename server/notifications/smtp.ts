@@ -70,6 +70,17 @@ export function createOrderMailer(env: NodeJS.ProcessEnv = process.env) {
       if (!result.accepted.length || result.rejected.length)
         throw new Error("SMTP recipient rejected");
     },
+    async sendOrderLookup(recipient: string, link: string) {
+      const result = await transport.sendMail({
+        from: { name: "MinaToi", address: from },
+        to: email.parse(recipient),
+        replyTo: admin,
+        subject: "MinaToi sipariş sorgulama bağlantınız",
+        text: `Sipariş özetinizi görüntülemek için 20 dakika içinde bu bağlantıyı açın:\n\n${link}\n\nBu isteği siz yapmadıysanız e-postayı yok sayabilirsiniz.`,
+      });
+      if (!result.accepted.length || result.rejected.length)
+        throw new Error("SMTP recipient rejected");
+    },
     async send(order: EmailOrder, audience: Audience) {
       const to = override ?? (audience === "admin" ? admin : email.parse(order.customer.email));
       const result = await transport.sendMail({

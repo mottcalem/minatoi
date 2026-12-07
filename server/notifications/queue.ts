@@ -18,7 +18,7 @@ export async function deliverNextEmail(
   send: (order: EmailOrder, audience: Audience) => Promise<void>,
 ) {
   const result =
-    await client.query(`SELECT q.order_id,q.audience,o.id,o.customer,o.items,o.amount,o.discount,o.test_mode
+    await client.query(`SELECT q.order_id,q.audience,o.id,o.order_number,o.customer,o.items,o.amount,o.discount,o.test_mode
     FROM order_email_outbox q JOIN orders o ON o.id=q.order_id
     WHERE q.sent_at IS NULL AND q.next_attempt_at<=now() AND o.status='paid'
     ORDER BY q.next_attempt_at LIMIT 1 FOR UPDATE OF q SKIP LOCKED`);

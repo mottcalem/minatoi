@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as UrunlerRouteImport } from './routes/urunler'
+import { Route as SiparisSorgulaRouteImport } from './routes/siparis-sorgula'
 import { Route as SepetRouteImport } from './routes/sepet'
 import { Route as PatiliDostlaraOzelRouteImport } from './routes/patili-dostlara-ozel'
 import { Route as OdemeSonucuRouteImport } from './routes/odeme-sonucu'
@@ -31,6 +32,11 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 const UrunlerRoute = UrunlerRouteImport.update({
   id: '/urunler',
   path: '/urunler',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SiparisSorgulaRoute = SiparisSorgulaRouteImport.update({
+  id: '/siparis-sorgula',
+  path: '/siparis-sorgula',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SepetRoute = SepetRouteImport.update({
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/odeme-sonucu': typeof OdemeSonucuRoute
   '/patili-dostlara-ozel': typeof PatiliDostlaraOzelRoute
   '/sepet': typeof SepetRoute
+  '/siparis-sorgula': typeof SiparisSorgulaRoute
   '/urunler': typeof UrunlerRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/kategori/$slug': typeof KategoriSlugRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/odeme-sonucu': typeof OdemeSonucuRoute
   '/patili-dostlara-ozel': typeof PatiliDostlaraOzelRoute
   '/sepet': typeof SepetRoute
+  '/siparis-sorgula': typeof SiparisSorgulaRoute
   '/urunler': typeof UrunlerRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/kategori/$slug': typeof KategoriSlugRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/odeme-sonucu': typeof OdemeSonucuRoute
   '/patili-dostlara-ozel': typeof PatiliDostlaraOzelRoute
   '/sepet': typeof SepetRoute
+  '/siparis-sorgula': typeof SiparisSorgulaRoute
   '/urunler': typeof UrunlerRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/kategori/$slug': typeof KategoriSlugRoute
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/odeme-sonucu'
     | '/patili-dostlara-ozel'
     | '/sepet'
+    | '/siparis-sorgula'
     | '/urunler'
     | '/blog/$slug'
     | '/kategori/$slug'
@@ -214,6 +224,7 @@ export interface FileRouteTypes {
     | '/odeme-sonucu'
     | '/patili-dostlara-ozel'
     | '/sepet'
+    | '/siparis-sorgula'
     | '/urunler'
     | '/blog/$slug'
     | '/kategori/$slug'
@@ -234,6 +245,7 @@ export interface FileRouteTypes {
     | '/odeme-sonucu'
     | '/patili-dostlara-ozel'
     | '/sepet'
+    | '/siparis-sorgula'
     | '/urunler'
     | '/blog/$slug'
     | '/kategori/$slug'
@@ -255,6 +267,7 @@ export interface RootRouteChildren {
   OdemeSonucuRoute: typeof OdemeSonucuRoute
   PatiliDostlaraOzelRoute: typeof PatiliDostlaraOzelRoute
   SepetRoute: typeof SepetRoute
+  SiparisSorgulaRoute: typeof SiparisSorgulaRoute
   UrunlerRoute: typeof UrunlerRoute
   KategoriSlugRoute: typeof KategoriSlugRoute
   UrunSlugRoute: typeof UrunSlugRoute
@@ -267,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/urunler'
       fullPath: '/urunler'
       preLoaderRoute: typeof UrunlerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/siparis-sorgula': {
+      id: '/siparis-sorgula'
+      path: '/siparis-sorgula'
+      fullPath: '/siparis-sorgula'
+      preLoaderRoute: typeof SiparisSorgulaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sepet': {
@@ -417,6 +437,7 @@ const rootRouteChildren: RootRouteChildren = {
   OdemeSonucuRoute: OdemeSonucuRoute,
   PatiliDostlaraOzelRoute: PatiliDostlaraOzelRoute,
   SepetRoute: SepetRoute,
+  SiparisSorgulaRoute: SiparisSorgulaRoute,
   UrunlerRoute: UrunlerRoute,
   KategoriSlugRoute: KategoriSlugRoute,
   UrunSlugRoute: UrunSlugRoute,

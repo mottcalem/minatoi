@@ -77,6 +77,11 @@ export function Footer() {
           <h4 className="text-sm font-semibold text-stone-800">Kurumsal</h4>
           <ul className="mt-3 space-y-2 text-sm text-stone-500">
             <li>
+              <Link to="/siparis-sorgula" className="hover:text-primary transition-colors">
+                Sipariş sorgula
+              </Link>
+            </li>
+            <li>
               <Link to="/iletisim" className="hover:text-primary transition-colors">
                 İletişim
               </Link>

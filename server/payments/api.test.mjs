@@ -7,6 +7,7 @@ import { sign } from "./core.ts";
 
 function fixture(options = {}) {
   const rows = new Map();
+  const links = new Map();
   let calls = 0;
   let updates = 0;
   let sent;
@@ -31,6 +32,8 @@ function fixture(options = {}) {
         const bankTransfer = sql.includes("'awaiting_transfer'");
         const r = {
           id: args[0],
+          order_number: rows.size,
+          created_at: new Date(),
           request_id: args[1],
           request_hash: args[2],
           access_hash: args[3],
@@ -46,6 +49,25 @@ function fixture(options = {}) {
         rows.set(r.id, r);
         return found([r]);
       }
+      if (sql.includes("INSERT INTO order_lookup_links")) {
+        links.set(args[0], args[1]);
+        return found([]);
+      }
+      if (sql.includes("FROM order_lookup_links")) {
+        return found((links.get(args[0]) ?? []).map((id) => rows.get(id)));
+      }
+      if (sql.includes("lower(customer->>'email')")) {
+        return found(
+          [...rows.values()]
+            .filter((order) => order.status === "paid" && !order.test_mode)
+            .filter((order) =>
+              Array.isArray(args[0])
+                ? args[0].includes(order.customer.phone.replace(/\D/g, ""))
+                : args[0] === order.order_number || args[0] === order.id,
+            )
+            .map((order) => ({ id: order.id, email: order.customer.email.toLowerCase() })),
+        );
+      }
       if (sql.includes("WHERE request_id=$1"))
         return found([...rows.values()].filter((r) => r.request_id === args[0]));
       if (sql.includes("ORDER BY created_at DESC, id DESC"))
@@ -56,11 +78,11 @@ function fixture(options = {}) {
         );
       if (sql.startsWith("SELECT")) {
         let r = rows.get(args[0]);
-        if (sql.includes("access_hash=$2") && r?.access_hash !== args[1]) r = undefined;
-        if (sql.startsWith("SELECT id,status"))
-          return found(
-            r ? [{ id: r.id, status: r.status, amount: r.amount, test_mode: r.test_mode }] : [],
-          );
+        if (sql.includes("access_hash=$2")) {
+          if (r?.access_hash !== args[1] || (r && Date.now() - r.created_at > 45 * 60000)) {
+            r = undefined;
+          }
+        }
         return found(r ? [r] : []);
       }
       const r = rows.get(args[0]);
@@ -94,6 +116,7 @@ function fixture(options = {}) {
   };
   const api = createPaymentAPI({
     queueOrderEmails: options.queueOrderEmails,
+    sendOrderLookup: options.sendOrderLookup,
     authorizeAdmin: options.authorizeAdmin,
     hydrateOrderItems: options.hydrateOrderItems,
     env,
@@ -246,6 +269,15 @@ test("full mocked flow signs discounted basket, persists pending, and confirms t
   assert.equal(await done.text(), "OK");
   const after = await (await f.request("/api/checkout/status", result)).json();
   assert.equal(after.status, "paid");
+  assert.match(after.code, /^[A-HJ-NP-Z2-9]{5}$/);
+  assert.equal(after.code, before.code);
+  assert.deepEqual(after.customer, payload.customer);
+  assert.equal(after.items[0].quantity, 2);
+  assert.equal(after.discount, 15250);
+  assert.equal(
+    (await f.request("/api/checkout/status", { id: after.code, access: result.access })).status,
+    404,
+  );
 });
 test("concurrent duplicate callbacks and later failure do not fulfill or downgrade twice", async () => {
   const f = fixture();
@@ -655,4 +687,39 @@ test("checkout stores attribution and admin returns it; attribution changes cann
     attribution: { utm_source: "x".repeat(201) },
   });
   assert.equal(invalid.status, 400);
+});
+
+test("order code and phone start private lookups and old payment sessions expire", async () => {
+  const mail = [];
+  const f = fixture({ sendOrderLookup: async (email, link) => mail.push({ email, link }) });
+  const payload = f.input();
+  const order = await (await f.request("/api/checkout/start", payload)).json();
+  const second = await (await f.request("/api/checkout/start", f.input())).json();
+  const code = (await (await f.request("/api/checkout/status", order)).json()).code;
+  const lookup = (kind, value) => f.request("/api/checkout/order-lookup", { kind, value });
+  const details = (token) => f.request("/api/checkout/order-lookup-details", { token });
+  const tokenFrom = (link) => new URLSearchParams(new URL(link).hash.slice(1)).get("token");
+
+  assert.deepEqual(await (await lookup("code", code)).json(), { ok: true });
+  assert.equal(mail.length, 0);
+  assert.equal((await details("0".repeat(64))).status, 404);
+  await f.callback(order.id);
+  await f.callback(second.id);
+
+  assert.deepEqual(await (await lookup("code", code.toLowerCase())).json(), { ok: true });
+  assert.equal(mail[0].email, payload.customer.email);
+  assert.equal(new URL(mail[0].link).pathname, "/siparis-sorgula");
+  const byCode = await (await details(tokenFrom(mail[0].link))).json();
+  assert.equal(byCode.orders.length, 1);
+  assert.equal(byCode.orders[0].code, code);
+  assert.deepEqual(byCode.orders[0].customer, payload.customer);
+
+  assert.deepEqual(await (await lookup("phone", "+90 (555) 555 55 55")).json(), { ok: true });
+  const byPhone = await (await details(tokenFrom(mail[1].link))).json();
+  assert.equal(byPhone.orders.length, 2);
+  assert.deepEqual(await (await lookup("code", "ZZZZZ")).json(), { ok: true });
+  assert.equal(mail.length, 2);
+
+  f.rows.get(order.id).created_at = new Date(Date.now() - 46 * 60000);
+  assert.equal((await f.request("/api/checkout/status", order)).status, 404);
 });
